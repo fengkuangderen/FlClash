@@ -91,30 +91,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   @override
   Widget build(BuildContext context) {
-    final developerBuild = ref.watch(isDeveloperBuildProvider);
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
     final navigation = ref
         .watch(moreToolsSelectorStateProvider)
         .navigationItems;
-    final controller = ref.watch(
-      patchClashConfigProvider.select((state) {
-        final open =
-            !developerBuild &&
-            state.secret.isNotEmpty &&
-            state.externalController == ExternalControllerStatus.open;
-        return open ? state.externalController.value : '';
-      }),
-    );
     final items = [
       if (navigation.isNotEmpty)
         generateSection(
           items: [
             for (final item in navigation) ...[
               _buildNavigationMenuItem(item),
-              if (item.label == PageLabel.resources && controller.isNotEmpty)
-                const _DashboardItem(),
+              if (item.label == PageLabel.resources) const _DashboardItem(),
             ],
           ],
         ),
@@ -313,19 +302,58 @@ class _DashboardItem extends ConsumerStatefulWidget {
 class _DashboardItemState extends ConsumerState<_DashboardItem> {
   bool _opening = false;
 
+  String _controllerOf(PatchClashConfig config) {
+    if (ref.read(isDeveloperBuildProvider) ||
+        config.secret.isEmpty ||
+        config.externalController != ExternalControllerStatus.open) {
+      return '';
+    }
+    return config.externalController.value;
+  }
+
+  Future<bool> _confirm(String title, String message) async {
+    final confirmed = await dialogs.showMessage(
+      title: title,
+      message: TextSpan(text: message),
+      confirmText: context.appLocalizations.confirm,
+    );
+    return confirmed == true && mounted;
+  }
+
   Future<void> _open() async {
     if (_opening) {
       return;
     }
-    final config = ref.read(patchClashConfigProvider);
     final appLocalizations = context.appLocalizations;
-    if (!config.externalControllerCors) {
-      final confirmed = await dialogs.showMessage(
-        title: appLocalizations.externalControllerCors,
-        message: TextSpan(text: appLocalizations.externalControllerCorsDesc),
-        confirmText: appLocalizations.confirm,
+    var config = ref.read(patchClashConfigProvider);
+    var controller = _controllerOf(config);
+    if (controller.isEmpty) {
+      final confirmed = await _confirm(
+        appLocalizations.externalController,
+        appLocalizations.externalControllerDesc,
       );
-      if (confirmed != true || !mounted) {
+      if (!confirmed) {
+        return;
+      }
+      ref
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (state) => state
+                .copyWith(externalController: ExternalControllerStatus.open)
+                .ensureControllerSecret(),
+          );
+      config = ref.read(patchClashConfigProvider);
+      controller = _controllerOf(config);
+      if (controller.isEmpty) {
+        return;
+      }
+    }
+    if (!config.externalControllerCors) {
+      final confirmed = await _confirm(
+        appLocalizations.externalControllerCors,
+        appLocalizations.externalControllerCorsDesc,
+      );
+      if (!confirmed) {
         return;
       }
       ref
@@ -335,7 +363,7 @@ class _DashboardItemState extends ConsumerState<_DashboardItem> {
     setState(() => _opening = true);
     try {
       final uri = await ZashboardHost.instance.panelUri(
-        controller: config.externalController.value,
+        controller: controller,
         secret: config.secret,
       );
       if (!mounted) {
@@ -355,13 +383,21 @@ class _DashboardItemState extends ConsumerState<_DashboardItem> {
   Widget build(BuildContext context) {
     final controller = ref.watch(
       patchClashConfigProvider.select(
-        (state) => state.externalController.value,
+        (state) =>
+            state.externalController == ExternalControllerStatus.open &&
+                state.secret.isNotEmpty
+            ? state.externalController.value
+            : '',
       ),
     );
     return ListItem(
       leading: const GlyphIcon(AppGlyphs.zashboard),
       title: const Text('Zashboard'),
-      subtitle: Text(controller),
+      subtitle: Text(
+        controller.isEmpty
+            ? context.appLocalizations.externalController
+            : controller,
+      ),
       trailing: _opening
           ? const ActivityIndicator(size: 20)
           : const GlyphIcon(AppGlyphs.link),
