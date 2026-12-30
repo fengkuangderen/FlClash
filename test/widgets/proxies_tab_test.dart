@@ -374,7 +374,7 @@ void main() {
     await pumpTabView(tester);
     await tester.pumpAndSettle();
     final tabs = tester.getRect(tabOf('B'));
-    final grid = tester.getRect(find.byType(RefreshScrollView));
+    final grid = tester.getRect(find.byType(CustomScrollView));
 
     expect(grid.top, tabs.bottom + 16);
     expect(tester.getRect(find.byType(ProxyCard).first).top, grid.top);

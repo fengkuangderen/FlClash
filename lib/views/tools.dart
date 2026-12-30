@@ -103,7 +103,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           items: [
             for (final item in navigation) ...[
               _buildNavigationMenuItem(item),
-              if (item.label == PageLabel.resources) const _DashboardItem(),
+              if (item.label == PageLabel.usage) const _DashboardItem(),
             ],
           ],
         ),
