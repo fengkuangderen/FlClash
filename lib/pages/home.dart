@@ -331,7 +331,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     PageLabel pageLabel, [
     bool ignoreAnimateTo = false,
   ]) async {
-    if (!mounted || _syncingFromSwipe) {
+    if (!mounted || _syncingFromSwipe || _userScrolling) {
       return;
     }
     final index = _indexOf(pageLabel);
@@ -385,7 +385,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     }
   }
 
-  // Sync on scroll end: mid-drag a label change would animate the pages.
   bool _handleScrollNotification(ScrollNotification notification) {
     if (notification.depth != 0) {
       return false;
@@ -399,6 +398,30 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _onUserScrollEnd();
     }
     return false;
+  }
+
+  // A drag moves the label as pages cross; _toPage stands down meanwhile.
+  void _onPageChanged(int index) {
+    if (!_userScrolling ||
+        index < 0 ||
+        index >= widget.navigationItems.length) {
+      return;
+    }
+    final logicalIndex = _order?[index] ?? index;
+    _syncLabel(widget.navigationItems[logicalIndex].label);
+  }
+
+  void _syncLabel(PageLabel label) {
+    if (ref.read(currentPageLabelProvider) == label) {
+      return;
+    }
+    _slide++;
+    _syncingFromSwipe = true;
+    try {
+      ref.read(currentPageLabelProvider.notifier).toPage(label);
+    } finally {
+      _syncingFromSwipe = false;
+    }
   }
 
   void _onUserScrollEnd() {
@@ -422,17 +445,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         _pageController.jumpToPage(logicalIndex);
       }
     }
-    final label = widget.navigationItems[logicalIndex].label;
-    if (ref.read(currentPageLabelProvider) == label) {
-      return;
-    }
-    _slide++;
-    _syncingFromSwipe = true;
-    try {
-      ref.read(currentPageLabelProvider.notifier).toPage(label);
-    } finally {
-      _syncingFromSwipe = false;
-    }
+    _syncLabel(widget.navigationItems[logicalIndex].label);
   }
 
   void _updatePageController() {
@@ -464,6 +477,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
             ? const PageScrollPhysics()
             : const NeverScrollableScrollPhysics(),
         itemCount: itemCount,
+        onPageChanged: _onPageChanged,
         findChildIndexCallback: (key) {
           if (key is! ValueKey<PageLabel>) {
             return null;

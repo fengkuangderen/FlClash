@@ -133,6 +133,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the bottom bar follows a drag before the finger lifts', (
+    tester,
+  ) async {
+    final container = mountHome(tester, size: const Size(500, 800));
+    await pumpHome(tester, container);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('page:dashboard')),
+    );
+    await gesture.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    await gesture.moveBy(const Offset(-200, 0));
+    await tester.pump();
+
+    expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+    expect(selectedIndex(tester), 1);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+    expect(selectedIndex(tester), 1);
+    expect(find.text('page:proxies').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a desktop drag does not switch tabs', (
     tester,
   ) async {
