@@ -290,6 +290,8 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 
   List<int>? _order;
   int _slide = 0;
+  bool _userScrolling = false;
+  bool _syncingFromSwipe = false;
 
   @override
   void initState() {
@@ -329,7 +331,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     PageLabel pageLabel, [
     bool ignoreAnimateTo = false,
   ]) async {
-    if (!mounted) {
+    if (!mounted || _syncingFromSwipe) {
       return;
     }
     final index = _indexOf(pageLabel);
@@ -372,9 +374,64 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (!mounted || slide != _slide) {
       return;
     }
+    // A drag that took the animation over settles the page on its own.
+    final position = _pageController.hasClients ? _pageController.page : null;
+    if (position != null && (position - index).abs() > _restingDelta) {
+      return;
+    }
     _switching.value = false;
     if (_order != null) {
       setState(() => _order = null);
+    }
+  }
+
+  // Sync on scroll end: mid-drag a label change would animate the pages.
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0) {
+      return false;
+    }
+    if (notification is ScrollStartNotification) {
+      if (notification.dragDetails != null) {
+        _userScrolling = true;
+      }
+    } else if (notification is ScrollEndNotification && _userScrolling) {
+      _userScrolling = false;
+      _onUserScrollEnd();
+    }
+    return false;
+  }
+
+  void _onUserScrollEnd() {
+    if (!mounted || !_pageController.hasClients) {
+      return;
+    }
+    final page = _pageController.page;
+    if (page == null || widget.navigationItems.isEmpty) {
+      return;
+    }
+    final displayIndex = page.round().clamp(
+      0,
+      widget.navigationItems.length - 1,
+    );
+    final order = _order;
+    final logicalIndex = order == null ? displayIndex : order[displayIndex];
+    _switching.value = false;
+    if (order != null) {
+      setState(() => _order = null);
+      if (logicalIndex != displayIndex) {
+        _pageController.jumpToPage(logicalIndex);
+      }
+    }
+    final label = widget.navigationItems[logicalIndex].label;
+    if (ref.read(currentPageLabelProvider) == label) {
+      return;
+    }
+    _slide++;
+    _syncingFromSwipe = true;
+    try {
+      ref.read(currentPageLabelProvider.notifier).toPage(label);
+    } finally {
+      _syncingFromSwipe = false;
     }
   }
 
@@ -398,33 +455,39 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         (state) => state.tabAnimation == TabAnimation.fade,
       ),
     );
-    return PageView.builder(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      findChildIndexCallback: (key) {
-        if (key is! ValueKey<PageLabel>) {
-          return null;
-        }
-        final index = widget.navigationItems.indexWhere(
-          (item) => item.label == key.value,
-        );
-        if (index == -1) {
-          return null;
-        }
-        return _order?.indexOf(index) ?? index;
-      },
-      itemBuilder: (context, index) {
-        final page = widget.pageBuilder(context, _order?[index] ?? index);
-        return _FadeTabPage(
-          key: page.key,
-          controller: _pageController,
-          switching: _switching,
-          position: index,
-          enabled: fade,
-          child: page,
-        );
-      },
+    final isMobile = ref.watch(isMobileViewProvider);
+    return NotificationListener<ScrollNotification>(
+      onNotification: _handleScrollNotification,
+      child: PageView.builder(
+        controller: _pageController,
+        physics: isMobile && itemCount > 1
+            ? const PageScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<PageLabel>) {
+            return null;
+          }
+          final index = widget.navigationItems.indexWhere(
+            (item) => item.label == key.value,
+          );
+          if (index == -1) {
+            return null;
+          }
+          return _order?.indexOf(index) ?? index;
+        },
+        itemBuilder: (context, index) {
+          final page = widget.pageBuilder(context, _order?[index] ?? index);
+          return _FadeTabPage(
+            key: page.key,
+            controller: _pageController,
+            switching: _switching,
+            position: index,
+            enabled: fade,
+            child: page,
+          );
+        },
+      ),
     );
   }
 }
