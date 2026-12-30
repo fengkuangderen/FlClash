@@ -12,6 +12,12 @@ abstract final class AppGlyphs {
     GlyphBox(13.5, 12.5, 20.5, 20.5, 2),
   ]);
 
+  static const zashboard = Glyph([
+    GlyphBox(3.5, 4.5, 10, 19.5, 2),
+    GlyphBox(12, 4.5, 20.5, 11, 2),
+    GlyphBox(12, 13, 20.5, 19.5, 2),
+  ]);
+
   static const proxies = Glyph([
     GlyphCircle(12, 12, 8.8),
     GlyphOval(8.2, 3.2, 15.8, 20.8, role: GlyphRole.detail),
@@ -926,6 +932,32 @@ abstract final class AppGlyphs {
       GlyphVertex(7.38, 6.87, 0.6),
     ], closed: true),
     GlyphCircle(12, 12, 3, role: GlyphRole.detail),
+  ]);
+
+  static const unfoldAll = Glyph([
+    GlyphPolyline([
+      GlyphVertex(7.5, 8.5),
+      GlyphVertex(12, 4, 0.4),
+      GlyphVertex(16.5, 8.5),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(7.5, 15.5),
+      GlyphVertex(12, 20, 0.4),
+      GlyphVertex(16.5, 15.5),
+    ], role: GlyphRole.line),
+  ]);
+
+  static const foldAll = Glyph([
+    GlyphPolyline([
+      GlyphVertex(7.5, 4),
+      GlyphVertex(12, 8.5, 0.4),
+      GlyphVertex(16.5, 4),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(7.5, 20),
+      GlyphVertex(12, 15.5, 0.4),
+      GlyphVertex(16.5, 20),
+    ], role: GlyphRole.line),
   ]);
 
   static const sliders = Glyph([

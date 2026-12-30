@@ -12,6 +12,7 @@ import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'config/dns.dart';
 import 'config/mitm.dart';
@@ -90,15 +91,33 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   @override
   Widget build(BuildContext context) {
+    final developerBuild = ref.watch(isDeveloperBuildProvider);
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
     final navigation = ref
         .watch(moreToolsSelectorStateProvider)
         .navigationItems;
+    final controller = ref.watch(
+      patchClashConfigProvider.select((state) {
+        final open =
+            !developerBuild &&
+            state.secret.isNotEmpty &&
+            state.externalController == ExternalControllerStatus.open;
+        return open ? state.externalController.value : '';
+      }),
+    );
     final items = [
       if (navigation.isNotEmpty)
-        generateSection(items: navigation.map(_buildNavigationMenuItem)),
+        generateSection(
+          items: [
+            for (final item in navigation) ...[
+              _buildNavigationMenuItem(item),
+              if (item.label == PageLabel.resources && controller.isNotEmpty)
+                const _DashboardItem(),
+            ],
+          ],
+        ),
       _getCoreList(),
       const MitmSection(),
       _getSettingList(),
@@ -280,6 +299,73 @@ class _DeveloperItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.cpu),
       title: Text(context.appLocalizations.developerMode),
       widget: const DeveloperView(),
+    );
+  }
+}
+
+class _DashboardItem extends ConsumerStatefulWidget {
+  const _DashboardItem();
+
+  @override
+  ConsumerState<_DashboardItem> createState() => _DashboardItemState();
+}
+
+class _DashboardItemState extends ConsumerState<_DashboardItem> {
+  bool _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) {
+      return;
+    }
+    final config = ref.read(patchClashConfigProvider);
+    final appLocalizations = context.appLocalizations;
+    if (!config.externalControllerCors) {
+      final confirmed = await dialogs.showMessage(
+        title: appLocalizations.externalControllerCors,
+        message: TextSpan(text: appLocalizations.externalControllerCorsDesc),
+        confirmText: appLocalizations.confirm,
+      );
+      if (confirmed != true || !mounted) {
+        return;
+      }
+      ref
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith(externalControllerCors: true));
+    }
+    setState(() => _opening = true);
+    try {
+      final uri = await ZashboardHost.instance.panelUri(
+        controller: config.externalController.value,
+        secret: config.secret,
+      );
+      if (!mounted) {
+        return;
+      }
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (error) {
+      dialogs.showBanner('$error', level: BannerLevel.error);
+    } finally {
+      if (mounted) {
+        setState(() => _opening = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.watch(
+      patchClashConfigProvider.select(
+        (state) => state.externalController.value,
+      ),
+    );
+    return ListItem(
+      leading: const GlyphIcon(AppGlyphs.zashboard),
+      title: const Text('Zashboard'),
+      subtitle: Text(controller),
+      trailing: _opening
+          ? const ActivityIndicator(size: 20)
+          : const GlyphIcon(AppGlyphs.link),
+      onTap: _opening ? null : _open,
     );
   }
 }

@@ -1564,5 +1564,10 @@
   "certificate": "Сертификат",
   "mitmNoCertificateTip": "Для расшифровки HTTPS нужен корневой сертификат, который FlClash создаёт на этом устройстве.",
   "generate": "Создать",
-  "mitmTrustNotGenerated": "Не создан"
+  "mitmTrustNotGenerated": "Не создан",
+  "oneline": "Однострочный",
+  "delayTestAll": "Проверить задержку всех узлов",
+  "unfoldAllGroups": "Развернуть все группы",
+  "foldAllGroups": "Свернуть все группы",
+  "hideTimeoutProxiesDesc": "Не показывать прокси, у которых последний тест задержки завершился таймаутом"
 }

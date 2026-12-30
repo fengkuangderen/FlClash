@@ -60,7 +60,7 @@ class ProxyCard extends ConsumerWidget {
   Measure get measure => globalState.measure;
 
   Widget _buildProxyNameText(BuildContext context) {
-    if (type == ProxyCardType.compact) {
+    if (type == ProxyCardType.compact || type == ProxyCardType.oneline) {
       return SizedBox(
         height: measure.textHeight(AppTextStyle.subheadline) * 1,
         child: EmojiText(
@@ -133,6 +133,7 @@ class ProxyCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final measure = globalState.measure;
     final isLoose = type == ProxyCardType.loose;
+    final isOneline = type == ProxyCardType.oneline;
     final delayText = _DelayText(
       proxy: proxy,
       testUrl: testUrl,
@@ -190,6 +191,44 @@ class ProxyCard extends ConsumerWidget {
             (profile) => profile?.type == ProfileType.custom,
           ),
         );
+        final badge = pinned
+            ? SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
+            : inUse
+            ? const SelectionBadge()
+            : null;
+        // A one-line card is about 40 dp tall, where `lg` would round it into a
+        // pill.
+        final radius = isOneline ? AppCorner.md : AppCorner.lg;
+        final card = Card(
+          radius: radius,
+          enterActionsOnRight: true,
+          key: key,
+          onPressed: () => _handleSelect(ref),
+          isSelected: inUse,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: isOneline
+              ? Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: proxyNameText),
+                    delayText,
+                    ?badge,
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [Expanded(child: proxyNameText), ?badge],
+                    ),
+                    const SizedBox(height: 8),
+                    details,
+                  ],
+                ),
+        );
         return ContextMenuRegion(
           menuItems: _menuItems(
             context,
@@ -198,33 +237,17 @@ class ProxyCard extends ConsumerWidget {
             pinned: pinned,
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
-          child: Card(
-            radius: AppCorner.lg,
-            enterActionsOnRight: true,
-            key: key,
-            onPressed: () => _handleSelect(ref),
-            isSelected: inUse,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Expanded(child: proxyNameText),
-                    if (pinned)
-                      SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
-                    else if (inUse)
-                      const SelectionBadge(),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                details,
-              ],
-            ),
-          ),
+          child: inUse
+              ? DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: ShapeDecoration(
+                    shape: AppShape.all(radius).copyWith(
+                      side: BorderSide(color: context.colorScheme.primary),
+                    ),
+                  ),
+                  child: card,
+                )
+              : card,
         );
       },
     );

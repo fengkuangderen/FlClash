@@ -235,6 +235,17 @@ class ProxiesAction extends _$ProxiesAction {
         .put(currentProfile.copyWith(unfoldSet: value));
   }
 
+  void setShownGroupsUnfolded(bool unfold) {
+    final shown = ref
+        .read(proxiesListStateProvider)
+        .groups
+        .map((group) => group.name);
+    final current = ref.read(unfoldSetProvider);
+    updateCurrentUnfoldSet(
+      unfold ? {...current, ...shown} : current.difference(shown.toSet()),
+    );
+  }
+
   void setDelays(Iterable<Delay> delays) {
     ref.read(delayDataSourceProvider.notifier).setDelays(delays);
   }
@@ -389,6 +400,24 @@ class ProxiesAction extends _$ProxiesAction {
       for (final group in groups) (proxies: group.all, testUrl: group.testUrl),
     ]);
     ref.read(sortNumProvider.notifier).add();
+  }
+
+  Future<void> delayTestAllGroups() async {
+    final testing = ref.read(delayTestingGroupsProvider.notifier);
+    final groups = [
+      for (final group in ref.read(visibleGroupsStateProvider).value)
+        if (testing.start(group.name)) group,
+    ];
+    if (groups.isEmpty) {
+      return;
+    }
+    try {
+      await delayTestGroups(groups);
+    } finally {
+      for (final group in groups) {
+        testing.stop(group.name);
+      }
+    }
   }
 
   Future<void> delayTestPageGroup(

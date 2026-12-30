@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_update.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/request.dart';
@@ -135,9 +136,7 @@ void main() {
   Finder inMenu(Finder finder) =>
       find.descendant(of: find.byType(PopupMenu), matching: finder);
 
-  testWidgets('the proxies menu picks the style from a sub menu', (
-    tester,
-  ) async {
+  testWidgets('the proxies settings sheet picks the style', (tester) async {
     final container = containerFor(tester);
 
     await tester.pumpWidget(
@@ -150,28 +149,29 @@ void main() {
     final l10n = currentAppLocalizations;
 
     await openProxiesMenu(tester);
-    expect(inMenu(find.text(l10n.iconStyle)), findsOneWidget);
-
-    await tester.tap(inMenu(find.text(l10n.style)));
+    expect(inMenu(find.text(l10n.settings)), findsOneWidget);
+    expect(inMenu(find.text(l10n.style)), findsNothing);
+    await tester.tap(inMenu(find.text(l10n.settings)));
     await tester.pumpAndSettle();
-    await tester.tap(inMenu(find.text(ProxiesType.tab.label)));
+
+    expect(find.text(l10n.iconStyle), findsOneWidget);
+    await tester.tap(find.text(l10n.style));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PopupMenu),
+        matching: find.text(ProxiesType.tab.label),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(container.read(proxiesStyleSettingProvider).type, ProxiesType.tab);
     expect(find.byType(PopupMenu), findsNothing);
-
-    expect(find.byTooltip(l10n.scrollToSelected), findsOneWidget);
-    await openProxiesMenu(tester);
-    expect(inMenu(find.text(l10n.iconStyle)), findsNothing);
-    expect(inMenu(find.text(l10n.scrollToSelected)), findsNothing);
-    expect(
-      tester.getTopLeft(inMenu(find.text(l10n.style))).dy,
-      lessThan(tester.getTopLeft(inMenu(find.byType(Divider)).first).dy),
-    );
+    expect(find.text(l10n.iconStyle), findsNothing);
     expect(tester.takeException(), null);
   });
 
-  testWidgets('the proxies menu sorts by delay and hides timed-out proxies', (
+  testWidgets('the proxies settings sheet sorts and hides timed-out proxies', (
     tester,
   ) async {
     final container = containerFor(tester);
@@ -186,9 +186,17 @@ void main() {
     final l10n = currentAppLocalizations;
 
     await openProxiesMenu(tester);
-    await tester.tap(inMenu(find.text(l10n.sort)));
+    await tester.tap(inMenu(find.text(l10n.settings)));
     await tester.pumpAndSettle();
-    await tester.tap(inMenu(find.text(l10n.delay)));
+
+    await tester.tap(find.text(l10n.sort));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PopupMenu),
+        matching: find.text(l10n.delay),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(
@@ -196,20 +204,9 @@ void main() {
       ProxiesSortType.delay,
     );
 
-    await openProxiesMenu(tester);
-    expect(
-      inMenu(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(l10n.hideTimeoutProxies),
-            matching: find.byType(Row),
-          ),
-          matching: find.byGlyph(AppGlyphs.check),
-        ),
-      ),
-      findsNothing,
-    );
-    await tester.tap(inMenu(find.text(l10n.hideTimeoutProxies)));
+    final hide = find.text(l10n.hideTimeoutProxies);
+    await tester.ensureVisible(hide);
+    await tester.tap(hide);
     await tester.pumpAndSettle();
 
     expect(
@@ -231,7 +228,8 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AboutView), findsOneWidget);
-    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('github.com/$repository'), findsOneWidget);
+    expect(find.text('Telegram'), findsNothing);
     final neutralPlate = find.ancestor(
       of: find.byGlyph(AppGlyphs.code),
       matching: find.byWidgetPredicate(
@@ -246,8 +244,8 @@ void main() {
         .read(themeSettingProvider.notifier)
         .update((state) => state.copyWith(filledPrefixIcons: true));
     await tester.pump();
-    expect(find.byType(GlyphBadge), findsNWidgets(6));
-    expectVariedGlyphSections([4]);
+    expect(find.byType(GlyphBadge), findsNWidgets(5));
+    expectVariedGlyphSections([3]);
     final hero = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_AboutHero',
     );

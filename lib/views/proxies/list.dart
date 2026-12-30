@@ -538,6 +538,9 @@ class ListHeader extends ConsumerWidget {
     final isDelayTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(groupName)),
     );
+    final groupDelay = ref.watch(
+      delayProvider(proxyName: groupName, testUrl: group.testUrl),
+    );
     final colorScheme = context.colorScheme;
     final level = floating > 0
         ? SurfaceLevel.floatingOf(colorScheme)
@@ -566,6 +569,7 @@ class ListHeader extends ConsumerWidget {
               isExpand: isExpand,
               unfold: unfold,
               isDelayTesting: isDelayTesting,
+              timedOut: groupDelay != null && groupDelay < 0,
               groupType: group.type.name,
               onScrollToSelected: () => onScrollToSelected(group),
               onDelayTest: () {
@@ -738,6 +742,7 @@ class _GroupActions extends StatelessWidget {
     required this.isExpand,
     required this.unfold,
     required this.isDelayTesting,
+    required this.timedOut,
     required this.groupType,
     required this.onScrollToSelected,
     required this.onDelayTest,
@@ -747,6 +752,7 @@ class _GroupActions extends StatelessWidget {
   final bool isExpand;
   final Animation<double> unfold;
   final bool isDelayTesting;
+  final bool timedOut;
   final String groupType;
   final VoidCallback onScrollToSelected;
   final VoidCallback onDelayTest;
@@ -769,11 +775,18 @@ class _GroupActions extends StatelessWidget {
                   icon: const GlyphIcon(AppGlyphs.locate),
                 ),
                 IconButton(
-                  tooltip: context.appLocalizations.delayTest,
+                  tooltip: timedOut
+                      ? '${context.appLocalizations.timeout} · ${context.appLocalizations.delayTest}'
+                      : context.appLocalizations.delayTest,
                   onPressed: isDelayTesting ? null : onDelayTest,
                   icon: isDelayTesting
                       ? const ActivityIndicator(size: 24)
-                      : const GlyphIcon(AppGlyphs.bolt),
+                      : GlyphIcon(
+                          AppGlyphs.bolt,
+                          color: timedOut
+                              ? context.colorScheme.warning
+                              : null,
+                        ),
                 ),
               ],
             )

@@ -1769,5 +1769,10 @@
   "certificate": "Certificate",
   "mitmNoCertificateTip": "Decrypting HTTPS needs a root certificate that FlClash generates on this device.",
   "generate": "Generate",
-  "mitmTrustNotGenerated": "Not generated"
+  "mitmTrustNotGenerated": "Not generated",
+  "oneline": "Single line",
+  "delayTestAll": "Test every delay",
+  "unfoldAllGroups": "Expand all groups",
+  "foldAllGroups": "Collapse all groups",
+  "hideTimeoutProxiesDesc": "Leave out proxies whose last delay test timed out"
 }

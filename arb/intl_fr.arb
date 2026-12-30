@@ -1564,5 +1564,10 @@
   "certificate": "Certificat",
   "mitmNoCertificateTip": "Le déchiffrement HTTPS nécessite un certificat racine que FlClash génère sur cet appareil.",
   "generate": "Générer",
-  "mitmTrustNotGenerated": "Non généré"
+  "mitmTrustNotGenerated": "Non généré",
+  "oneline": "Une ligne",
+  "delayTestAll": "Tester toutes les latences",
+  "unfoldAllGroups": "Déplier tous les groupes",
+  "foldAllGroups": "Replier tous les groupes",
+  "hideTimeoutProxiesDesc": "Ignorer les proxys dont le dernier test de délai a expiré"
 }

@@ -538,6 +538,7 @@ ProxyCardType proxyCardTypeSafeFromJson(Object? cardType) {
     'loose' || 'expand' => ProxyCardType.loose,
     'standard' || 'shrink' => ProxyCardType.standard,
     'compact' || 'min' => ProxyCardType.compact,
+    'oneline' || 'single' => ProxyCardType.oneline,
     _ => ProxyCardType.standard,
   };
 }

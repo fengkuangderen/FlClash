@@ -1564,5 +1564,10 @@
   "certificate": "証明書",
   "mitmNoCertificateTip": "HTTPS の復号には、FlClash がこの端末で生成するルート証明書が必要です。",
   "generate": "生成",
-  "mitmTrustNotGenerated": "未生成"
+  "mitmTrustNotGenerated": "未生成",
+  "oneline": "1行",
+  "delayTestAll": "すべての遅延をテスト",
+  "unfoldAllGroups": "すべてのグループを展開",
+  "foldAllGroups": "すべてのグループを折りたたむ",
+  "hideTimeoutProxiesDesc": "前回の遅延テストがタイムアウトしたプロキシを表示しない"
 }

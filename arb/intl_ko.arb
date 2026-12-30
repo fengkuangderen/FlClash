@@ -1564,5 +1564,10 @@
   "certificate": "인증서",
   "mitmNoCertificateTip": "HTTPS를 복호화하려면 FlClash가 이 기기에서 생성하는 루트 인증서가 필요합니다.",
   "generate": "생성",
-  "mitmTrustNotGenerated": "생성되지 않음"
+  "mitmTrustNotGenerated": "생성되지 않음",
+  "oneline": "한 줄",
+  "delayTestAll": "모든 지연 테스트",
+  "unfoldAllGroups": "모든 그룹 펼치기",
+  "foldAllGroups": "모든 그룹 접기",
+  "hideTimeoutProxiesDesc": "마지막 지연 테스트에서 시간 초과된 프록시를 제외합니다"
 }
